@@ -1,0 +1,754 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<!-- ========================= -->
+<!-- AI RESUME ANALYZER -->
+<!-- ========================= -->
+
+<div class="card analyzer-card">
+
+    <h2>🤖 AI Resume Analyzer</h2>
+
+    <p class="sub-text">
+        Upload your resume or paste your resume text.
+    </p>
+
+    <form method="POST" enctype="multipart/form-data">
+
+        <!-- Resume Text -->
+        <textarea
+            name="resume"
+            rows="10"
+            placeholder="Paste your resume here..."
+        ></textarea>
+
+        <!-- Upload Resume -->
+        <div class="upload-box">
+
+            <div class="upload-icon">📄</div>
+
+            <h3>Upload Resume</h3>
+
+            <p>PDF, DOCX or TXT</p>
+
+            <input
+                type="file"
+                name="file"
+                accept=".pdf,.docx,.txt"
+            >
+
+        </div>
+
+        <!-- Career Role -->
+        <label for="role">Target Career Role</label>
+
+        <input
+            id="role"
+            type="text"
+            name="role"
+            placeholder="Example: Data Scientist"
+            required
+        >
+
+        <!-- Analyze -->
+        <button
+            class="analyze-btn"
+            type="submit"
+        >
+            ✨ Analyze My Resume
+        </button>
+
+    </form>
+
+</div>
+
+
+<!-- ========================= -->
+<!-- AI RESULT -->
+<!-- ========================= -->
+
+{% if result %}
+
+<div class="results-section">
+
+    <h2>✨ AI Resume Analysis</h2>
+
+
+    <!-- SCORE -->
+
+    <div class="score-card">
+
+        <div class="score-left">
+
+            <div class="score-circle">
+
+                <span class="score-number">
+                    {{ result.get("score", 0) }}
+                </span>
+
+                <span class="score-total">
+                    /100
+                </span>
+
+            </div>
+
+        </div>
+
+        <div class="score-info">
+
+            <h2>Resume Score</h2>
+
+            <p>
+                Your resume compatibility with the selected career role.
+            </p>
+
+            <div class="progress-container">
+
+                <div
+                    class="progress-bar"
+                    style="width: {{ result.get('score', 0) }}%;"
+                ></div>
+
+            </div>
+
+            <strong>
+                {{ result.get("score", 0) }}% Match
+            </strong>
+
+        </div>
+
+    </div>
+
+
+    <!-- STRONG SKILLS -->
+
+    <div class="result-card">
+
+        <h3>💪 Strong Skills</h3>
+
+        <div class="skill-container">
+
+            {% for skill in result.get("skills", []) %}
+
+                <span class="skill-tag">
+                    ✓ {{ skill }}
+                </span>
+
+            {% else %}
+
+                <p>No skills detected.</p>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+
+    <!-- MISSING SKILLS -->
+
+    <div class="result-card">
+
+        <h3>⚠️ Skills to Improve</h3>
+
+        <div class="skill-container">
+
+            {% for skill in result.get("missing_skills", []) %}
+
+                <span class="missing-tag">
+                    + {{ skill }}
+                </span>
+
+            {% else %}
+
+                <p>No missing skills detected.</p>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+
+    <!-- CAREER ROADMAP -->
+
+    <div class="result-card">
+
+        <h3>📚 Your Career Roadmap</h3>
+
+        <div class="roadmap">
+
+            {% for step in result.get("roadmap", []) %}
+
+                <div class="roadmap-item">
+
+                    <div class="roadmap-number">
+                        {{ loop.index }}
+                    </div>
+
+                    <div>
+                        <p>{{ step }}</p>
+                    </div>
+
+                </div>
+
+            {% else %}
+
+                <p>No roadmap available.</p>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+
+    <!-- GENERATED INTERVIEW QUESTIONS -->
+
+    <div class="result-card">
+
+        <h3>🎤 Sample Interview Questions</h3>
+
+        <ol class="interview-list">
+
+            {% for question in result.get("interview_questions", []) %}
+
+                <li>{{ question }}</li>
+
+            {% else %}
+
+                <li>No interview questions generated.</li>
+
+            {% endfor %}
+
+        </ol>
+
+    </div>
+
+
+    <!-- ================================================= -->
+    <!-- INTERACTIVE AI INTERVIEW -->
+    <!-- ================================================= -->
+
+    <div class="result-card ai-interview-card">
+
+        <h2>🤖 AI Interview Practice</h2>
+
+        <p class="sub-text">
+            Have a real-time interview with your local AI interviewer.
+        </p>
+
+
+        <!-- Interview Status -->
+
+        <div class="interview-status">
+
+            <span id="interview-status">
+                🟢 Ready to start
+            </span>
+
+            <span id="question-counter">
+                Question: 0
+            </span>
+
+        </div>
+
+
+        <!-- START INTERVIEW -->
+
+        <button
+            type="button"
+            id="start-interview-btn"
+            class="analyze-btn"
+            onclick="startInterview()"
+        >
+            🎤 Start AI Interview
+        </button>
+
+
+        <!-- INTERVIEW AREA -->
+
+        <div
+            id="interview-area"
+            style="display: none;"
+        >
+
+            <!-- AI QUESTION -->
+
+            <div class="ai-question-box">
+
+                <div class="ai-avatar">
+                    🤖
+                </div>
+
+                <div>
+
+                    <strong>AI Interviewer</strong>
+
+                    <p id="interview-question">
+                        Preparing your interview...
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <!-- USER ANSWER -->
+
+            <textarea
+                id="interview-answer"
+                rows="6"
+                placeholder="Type your answer here..."
+            ></textarea>
+
+
+            <!-- SUBMIT ANSWER -->
+
+            <button
+                type="button"
+                class="analyze-btn"
+                id="submit-answer-btn"
+                onclick="submitInterviewAnswer()"
+            >
+                🚀 Submit Answer
+            </button>
+
+
+            <!-- AI FEEDBACK -->
+
+            <div
+                id="interview-feedback"
+                class="interview-feedback"
+                style="display: none;"
+            >
+
+                <h3>✨ AI Feedback</h3>
+
+                <div id="feedback-content"></div>
+
+            </div>
+
+
+            <!-- NEXT QUESTION -->
+
+            <button
+                type="button"
+                id="next-question-btn"
+                class="next-question-btn"
+                onclick="nextInterviewQuestion()"
+                style="display: none;"
+            >
+                ➡️ Next AI Question
+            </button>
+
+
+            <!-- END INTERVIEW -->
+
+            <button
+                type="button"
+                id="end-interview-btn"
+                class="next-question-btn"
+                onclick="endInterview()"
+            >
+                🏁 End Interview
+            </button>
+
+        </div>
+
+
+        <!-- FINAL MESSAGE -->
+
+        <div
+            id="interview-complete"
+            style="display: none;"
+        >
+
+            <h3>🎉 Interview Completed!</h3>
+
+            <p>
+                Great job! You can start another interview whenever you want.
+            </p>
+
+            <button
+                type="button"
+                class="analyze-btn"
+                onclick="startInterview()"
+            >
+                🔄 Start New Interview
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endif %}
+
+
+<!-- ================================================= -->
+<!-- INTERACTIVE INTERVIEW JAVASCRIPT -->
+<!-- ================================================= -->
+
+<script>
+
+let currentQuestion = "";
+let questionNumber = 0;
+
+
+/* =========================
+   START INTERVIEW
+   ========================= */
+
+async function startInterview() {
+
+    const startButton =
+        document.getElementById("start-interview-btn");
+
+    const interviewArea =
+        document.getElementById("interview-area");
+
+    const completeBox =
+        document.getElementById("interview-complete");
+
+    const questionBox =
+        document.getElementById("interview-question");
+
+    const status =
+        document.getElementById("interview-status");
+
+
+    startButton.style.display = "none";
+
+    completeBox.style.display = "none";
+
+    interviewArea.style.display = "block";
+
+    status.innerText =
+        "🟡 AI is preparing your question...";
+
+    questionBox.innerText =
+        "🤖 Generating question...";
+
+
+    try {
+
+        const response = await fetch(
+            "/start-interview",
+            {
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                }
+            }
+        );
+
+
+        const data = await response.json();
+
+
+        if (data.error) {
+
+            questionBox.innerText =
+                "❌ " + data.error;
+
+            status.innerText =
+                "🔴 Error";
+
+            return;
+        }
+
+
+        currentQuestion =
+            data.question;
+
+        questionNumber = 1;
+
+
+        questionBox.innerText =
+            currentQuestion;
+
+
+        document.getElementById(
+            "question-counter"
+        ).innerText =
+            "Question: " + questionNumber;
+
+
+        status.innerText =
+            "🟢 Interview in progress";
+
+
+    } catch (error) {
+
+        console.error(error);
+
+        questionBox.innerText =
+            "❌ Could not connect to AI.";
+
+        status.innerText =
+            "🔴 AI connection error";
+
+    }
+
+}
+
+
+/* =========================
+   SUBMIT ANSWER
+   ========================= */
+
+async function submitInterviewAnswer() {
+
+    const answerBox =
+        document.getElementById("interview-answer");
+
+    const answer =
+        answerBox.value.trim();
+
+
+    if (!answer) {
+
+        alert("Please type your answer first.");
+
+        return;
+    }
+
+
+    const feedbackBox =
+        document.getElementById("interview-feedback");
+
+    const feedbackContent =
+        document.getElementById("feedback-content");
+
+    const submitButton =
+        document.getElementById("submit-answer-btn");
+
+
+    feedbackBox.style.display = "block";
+
+    feedbackContent.innerHTML =
+        "🤖 AI is evaluating your answer...";
+
+    submitButton.disabled = true;
+
+
+    try {
+
+        const response = await fetch(
+            "/interview",
+            {
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+
+                    question: currentQuestion,
+
+                    answer: answer
+
+                })
+            }
+        );
+
+
+        const data =
+            await response.json();
+
+
+        if (data.error) {
+
+            feedbackContent.innerHTML =
+                "❌ " + data.error;
+
+            submitButton.disabled = false;
+
+            return;
+        }
+
+
+        feedbackContent.innerHTML =
+            formatAIText(data.feedback);
+
+
+        document.getElementById(
+            "next-question-btn"
+        ).style.display = "block";
+
+
+    } catch (error) {
+
+        console.error(error);
+
+        feedbackContent.innerHTML =
+            "❌ Unable to connect to Ollama. Make sure Ollama is running.";
+
+    }
+
+
+    submitButton.disabled = false;
+
+}
+
+
+/* =========================
+   NEXT AI QUESTION
+   ========================= */
+
+async function nextInterviewQuestion() {
+
+    const questionBox =
+        document.getElementById("interview-question");
+
+    const answerBox =
+        document.getElementById("interview-answer");
+
+    const feedbackBox =
+        document.getElementById("interview-feedback");
+
+    const nextButton =
+        document.getElementById("next-question-btn");
+
+    const status =
+        document.getElementById("interview-status");
+
+
+    nextButton.style.display = "none";
+
+    feedbackBox.style.display = "none";
+
+    answerBox.value = "";
+
+    questionBox.innerText =
+        "🤖 AI is preparing your next question...";
+
+    status.innerText =
+        "🟡 Generating next question...";
+
+
+    try {
+
+        const response = await fetch(
+            "/next-interview-question",
+            {
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+
+                    previous_question:
+                        currentQuestion
+
+                })
+            }
+        );
+
+
+        const data =
+            await response.json();
+
+
+        if (data.error) {
+
+            questionBox.innerText =
+                "❌ " + data.error;
+
+            return;
+        }
+
+
+        currentQuestion =
+            data.question;
+
+
+        questionNumber++;
+
+
+        questionBox.innerText =
+            currentQuestion;
+
+
+        document.getElementById(
+            "question-counter"
+        ).innerText =
+            "Question: " + questionNumber;
+
+
+        status.innerText =
+            "🟢 Interview in progress";
+
+
+    } catch (error) {
+
+        console.error(error);
+
+        questionBox.innerText =
+            "❌ Unable to generate question.";
+
+        status.innerText =
+            "🔴 AI connection error";
+
+    }
+
+}
+
+
+/* =========================
+   END INTERVIEW
+   ========================= */
+
+function endInterview() {
+
+    document.getElementById(
+        "interview-area"
+    ).style.display = "none";
+
+
+    document.getElementById(
+        "interview-complete"
+    ).style.display = "block";
+
+
+    document.getElementById(
+        "start-interview-btn"
+    ).style.display = "none";
+
+
+    document.getElementById(
+        "interview-status"
+    ).innerText =
+        "🏁 Interview ended";
+
+}
+
+
+/* =========================
+   FORMAT AI RESPONSE
+   ========================= */
+
+function formatAIText(text) {
+
+    if (!text) {
+        return "";
+    }
+
+
+    return text
+        .replace(/\n/g, "<br>")
+        .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+
+}
+
+</script>
+
+
+{% endblock %}

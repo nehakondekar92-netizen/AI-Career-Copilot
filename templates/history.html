@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="container">
+
+    <h2>🕘 Your Analysis History</h2>
+
+    {% if history %}
+
+        {% for item in history %}
+
+        <div class="card">
+
+            <h3>Resume Analysis</h3>
+
+            <p>
+                <strong>Resume:</strong>
+                {{ item.resume[:150] }}
+            </p>
+
+            <hr>
+
+            <h3>Skills</h3>
+            <ul>
+                {% for skill in item.skills %}
+                    <li>{{ skill }}</li>
+                {% endfor %}
+            </ul>
+
+            <h3>Missing Skills</h3>
+            <ul>
+                {% for skill in item.missing_skills %}
+                    <li>{{ skill }}</li>
+                {% endfor %}
+            </ul>
+
+            <h3>Roadmap</h3>
+            <ul>
+                {% for step in item.roadmap %}
+                    <li>{{ step }}</li>
+                {% endfor %}
+            </ul>
+
+            <h3>Interview Questions</h3>
+            <ul>
+                {% for question in item.interview_questions %}
+                    <li>{{ question }}</li>
+                {% endfor %}
+            </ul>
+
+        </div>
+
+        {% endfor %}
+
+    {% else %}
+
+        <div class="card">
+            <h3>No History Yet 📭</h3>
+            <p>Your resume analyses will appear here.</p>
+        </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

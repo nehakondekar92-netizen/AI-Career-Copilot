@@ -1,0 +1,524 @@
+
+body {
+    margin: 0;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+    background: #f5f7fb;
+    color: #1a1a1a;
+
+}
+.auth-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-top: 60px;
+
+}
+.auth-card{
+    width: 400px;
+    background: white;
+    padding: 35px;
+    border-radius: 16px;
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.08);
+}
+
+.auth-card h2 {
+    margin-bottom: 5px;
+}
+.sub-text {
+    color: #666;
+    font-size: 15px;
+    margin-bottom: 20px;
+}
+.auth-card input{
+    width: 100%;
+    padding: 12px;
+    margin-top: 12px;
+    border-radius: 8px;
+    border: 1px solid #ddd;
+    font-size: 14px;
+    transition: 0.2s;
+
+    
+}
+.auth-card input:focus {
+    border-color: #2563eb;
+    outline: none;
+
+}
+.auth-card button{
+    width: 100%;
+    margin-top: 18px;
+    padding: 12px;
+    background: #111827;
+    border-radius: 8px;
+    font-weight: 500;
+}
+.auth-card button:hover{
+    background: #2563eb;
+}
+.auth-links a{
+    font-size: 13px;
+    color: #2563eb;
+    text-decoration: none;
+}
+.switch-auth {
+    color: #2563eb;
+    text-decoration: none;
+}
+.container {
+    width: 85%;
+    max-width: 1000px;
+    margin: auto;
+}
+header{
+    color: white;
+    padding: 18px 0;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+}
+header h1{
+    display: inline;
+    font-size: 22px;
+    font-weight: 600;
+}
+
+nav{
+    float: right;
+}
+
+nav a{
+    color: #cdb5f5;
+    margin-left: 20px;
+    text-decoration: none;
+    font-size: 14px;
+}
+
+nav a:hover{
+    color: white;
+
+}
+main{
+    margin-top: 40px;
+}
+.card{
+    background: white;
+    padding: 25px;
+    border-radius: 14px;
+    margin-bottom: 25px;
+    box-shadow: 0 10px 25px  rgba(0, 0, 0, 0.5);
+    transition: 0.2s ease;
+}
+.card:hover{
+    transform: translateY(-2px);
+}
+h2{
+    margin-bottom: 20px;
+
+}
+h3 {
+    margin-bottom: 20px;
+    font-size: 18px;
+}
+
+textarea{
+    width: 100%;
+    min-height: 120px;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid #ddd;
+    margin-top: 10px;
+    font-size: 14px;
+}
+input[type="file"],
+input[type="text"] {
+    width: 100%;
+    margin-top: 10px;
+    padding: 10px;
+}
+input[name="role"] {
+    width: 100%;
+    margin-top: 15px;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid #ddd;
+}
+button{
+    margin-top: 15px;
+    padding: 12px;
+    background: #111827;
+    color: white;
+    border: none;
+    border-radius: 8px ;
+    cursor: pointer;
+    font-size: 14px;
+    transition: 0.2s;
+}
+button:hover{
+    background: #2563eb;
+}
+ul{
+    padding-left: 18px;
+}
+li{
+    margin-bottom: 6px;
+}
+footer{
+    margin-top: 60px;
+    padding: 20px;
+    text-align: center;
+    background: #e5e7eb;
+    font-size: 14px;
+}
+/* =====================================================
+   AI CAREER COPILOT DASHBOARD
+   ===================================================== */
+
+.dashboard {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 30px 20px;
+}
+
+.dashboard-header {
+    margin-bottom: 25px;
+}
+
+.dashboard-header h2 {
+    margin-bottom: 5px;
+}
+
+.dashboard-header p {
+    color: #777;
+}
+
+
+/* ===============================
+   GENERAL CARD
+   =============================== */
+
+.card {
+    background: white;
+    border-radius: 18px;
+    padding: 30px;
+    margin-bottom: 25px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+}
+
+
+/* ===============================
+   ANALYZER
+   =============================== */
+
+.analyzer-card h2 {
+    margin-bottom: 5px;
+}
+
+.sub-text {
+    color: #777;
+    margin-bottom: 20px;
+}
+
+.analyzer-card textarea {
+    width: 100%;
+    min-height: 180px;
+    padding: 16px;
+    border: 1px solid #ddd;
+    border-radius: 12px;
+    resize: vertical;
+    font-size: 15px;
+    box-sizing: border-box;
+    margin-bottom: 20px;
+}
+
+.analyzer-card textarea:focus,
+.analyzer-card input[type="text"]:focus {
+    outline: none;
+    border-color: #6c63ff;
+    box-shadow: 0 0 0 3px rgba(108, 99, 255, 0.1);
+}
+
+
+/* ===============================
+   UPLOAD BOX
+   =============================== */
+
+.upload-box {
+    border: 2px dashed #d6d6d6;
+    border-radius: 15px;
+    padding: 30px;
+    text-align: center;
+    margin-bottom: 25px;
+    background: #fafaff;
+}
+
+.upload-icon {
+    font-size: 40px;
+}
+
+.upload-box h3 {
+    margin: 8px 0;
+}
+
+.upload-box p {
+    color: #777;
+}
+
+.upload-box input {
+    margin-top: 10px;
+}
+
+
+/* ===============================
+   TARGET ROLE
+   =============================== */
+
+.analyzer-card label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.analyzer-card input[type="text"] {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 14px;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    margin-bottom: 20px;
+    font-size: 15px;
+}
+
+
+/* ===============================
+   ANALYZE BUTTON
+   =============================== */
+
+.analyze-btn {
+    width: 100%;
+    padding: 15px;
+    border: none;
+    border-radius: 12px;
+    background: #6c63ff;
+    color: white;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.analyze-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(108, 99, 255, 0.25);
+}
+
+
+/* ===============================
+   RESULTS
+   =============================== */
+
+.results-section {
+    margin-top: 35px;
+}
+
+.results-section > h2 {
+    margin-bottom: 20px;
+}
+
+
+/* ===============================
+   SCORE CARD
+   =============================== */
+
+.score-card {
+    display: flex;
+    align-items: center;
+    gap: 35px;
+    padding: 30px;
+    margin-bottom: 20px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #f5f3ff, #ffffff);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+}
+
+
+/* Circular score */
+
+.score-circle {
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+
+    background: white;
+    border: 10px solid #6c63ff;
+
+    box-sizing: border-box;
+    flex-shrink: 0;
+}
+
+.score-number {
+    font-size: 38px;
+    font-weight: 800;
+    color: #6c63ff;
+}
+
+.score-total {
+    font-size: 14px;
+    color: #777;
+}
+
+
+/* Score information */
+
+.score-info {
+    flex: 1;
+}
+
+.score-info h2 {
+    margin-bottom: 5px;
+}
+
+.score-info p {
+    color: #777;
+}
+
+
+/* Progress bar */
+
+.progress-container {
+    width: 100%;
+    height: 12px;
+    background: #e8e8e8;
+    border-radius: 20px;
+    overflow: hidden;
+    margin: 18px 0 10px;
+}
+
+.progress-bar {
+    height: 100%;
+    background: #6c63ff;
+    border-radius: 20px;
+    transition: width 1s ease;
+}
+
+
+/* ===============================
+   RESULT CARDS
+   =============================== */
+
+.result-card {
+    background: white;
+    padding: 25px;
+    margin-bottom: 20px;
+    border-radius: 18px;
+    box-shadow: 0 7px 22px rgba(0, 0, 0, 0.07);
+}
+
+.result-card h3 {
+    margin-bottom: 18px;
+}
+
+
+/* ===============================
+   SKILL TAGS
+   =============================== */
+
+.skill-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.skill-tag,
+.missing-tag {
+    display: inline-block;
+    padding: 9px 14px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.skill-tag {
+    background: #eaf8ef;
+    color: #228b4d;
+}
+
+.missing-tag {
+    background: #fff3e6;
+    color: #c66a00;
+}
+
+
+/* ===============================
+   ROADMAP
+   =============================== */
+
+.roadmap-item {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 15px;
+    border-bottom: 1px solid #eee;
+}
+
+.roadmap-item:last-child {
+    border-bottom: none;
+}
+
+.roadmap-number {
+    width: 35px;
+    height: 35px;
+    min-width: 35px;
+    border-radius: 50%;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: #6c63ff;
+    color: white;
+    font-weight: bold;
+}
+
+.roadmap-item p {
+    margin: 0;
+}
+
+
+/* ===============================
+   INTERVIEW QUESTIONS
+   =============================== */
+
+.interview-list {
+    padding-left: 25px;
+}
+
+.interview-list li {
+    margin-bottom: 12px;
+    line-height: 1.5;
+}
+
+
+/* ===============================
+   MOBILE
+   =============================== */
+
+@media (max-width: 700px) {
+
+    .score-card {
+        flex-direction: column;
+        text-align: center;
+    }
+
+    .score-info {
+        width: 100%;
+    }
+
+    .card {
+        padding: 20px;
+    }
+
+}
