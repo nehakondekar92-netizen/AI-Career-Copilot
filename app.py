@@ -3,15 +3,52 @@ from db import Base, engine, SessionLocal
 import model
 import PyPDF2
 import docx
-import ollama
 import json
+import os
 
+from dotenv import load_dotenv
+from groq import Groq
+
+
+# =========================================================
+# LOAD ENVIRONMENT VARIABLES
+# =========================================================
+
+load_dotenv()
+
+
+# =========================================================
+# FLASK APP
+# =========================================================
 
 app = Flask(__name__)
-app.secret_key = "supersecretkey"
 
-# Create database tables
+app.secret_key = os.environ.get(
+    "FLASK_SECRET_KEY",
+    "supersecretkey"
+)
+
+
+# =========================================================
+# CREATE DATABASE TABLES
+# =========================================================
+
 Base.metadata.create_all(bind=engine)
+
+
+# =========================================================
+# GROQ CLIENT
+# =========================================================
+
+groq_api_key = os.environ.get("GROQ_API_KEY")
+
+if not groq_api_key:
+    print("WARNING: GROQ_API_KEY is not set in .env")
+
+client = Groq(api_key=groq_api_key) if groq_api_key else None
+
+# Current Groq production model
+GROQ_MODEL = "openai/gpt-oss-20b"
 
 
 # =========================================================
@@ -40,8 +77,8 @@ def signup():
 
         if request.method == "POST":
 
-            email = request.form.get("email")
-            password = request.form.get("password")
+            email = request.form.get("email", "").strip()
+            password = request.form.get("password", "")
 
             if not email or not password:
 
@@ -91,8 +128,8 @@ def login():
 
         if request.method == "POST":
 
-            email = request.form.get("email")
-            password = request.form.get("password")
+            email = request.form.get("email", "").strip()
+            password = request.form.get("password", "")
 
             user = db.query(model.User).filter_by(
                 email=email,
@@ -110,12 +147,10 @@ def login():
 
                 return redirect(url_for("dashboard"))
 
-            else:
-
-                return render_template(
-                    "login.html",
-                    error="Invalid email or password"
-                )
+            return render_template(
+                "login.html",
+                error="Invalid email or password"
+            )
 
         return render_template("login.html")
 
@@ -186,7 +221,54 @@ def extract_docx_text(file):
 
 
 # =========================================================
-# REAL AI RESUME ANALYZER + RESUME SCORE
+# GROQ HELPER
+# =========================================================
+
+def ask_groq(prompt, system_message=None, json_mode=False):
+
+    if client is None:
+
+        raise RuntimeError(
+            "GROQ_API_KEY is missing. Add it to your .env file."
+        )
+
+    messages = []
+
+    if system_message:
+
+        messages.append({
+            "role": "system",
+            "content": system_message
+        })
+
+    messages.append({
+        "role": "user",
+        "content": prompt
+    })
+
+    request_data = {
+        "model": GROQ_MODEL,
+        "messages": messages,
+        "temperature": 0.2,
+        "max_completion_tokens": 4000
+    }
+
+    # JSON mode is used ONLY for resume analysis
+    if json_mode:
+
+        request_data["response_format"] = {
+            "type": "json_object"
+        }
+
+    response = client.chat.completions.create(
+        **request_data
+    )
+
+    return response.choices[0].message.content.strip()
+
+
+# =========================================================
+# RESUME ANALYZER
 # =========================================================
 
 def analyze_resume(resume, role):
@@ -202,7 +284,7 @@ TARGET ROLE:
 RESUME:
 {resume}
 
-You MUST return ONLY valid JSON.
+Return ONLY valid JSON.
 
 Use EXACTLY this structure:
 
@@ -216,60 +298,62 @@ Use EXACTLY this structure:
 
 IMPORTANT RULES:
 
-1. "score":
+1. score:
    - Must be an INTEGER between 0 and 100.
    - Score how well the resume matches the target role.
-   - Consider skills, projects, education, experience and relevant technologies.
+   - Consider skills, projects, education, experience and technologies.
 
-2. "skills":
-   - List important skills that are actually present in the resume.
-   - Do NOT invent skills that are not in the resume.
+2. skills:
+   - List important skills actually present in the resume.
+   - Do NOT invent skills.
 
-3. "missing_skills":
-   - List important skills that are missing or insufficient for the target role.
+3. missing_skills:
+   - List important skills missing or insufficient for the target role.
    - Make them specific to the target role.
 
-4. "roadmap":
-   - Give 5 to 8 practical learning steps.
+4. roadmap:
+   - Give exactly 6 practical learning steps.
    - Prioritize the most important missing skills.
 
-5. "interview_questions":
-   - Give 5 to 8 interview questions.
-   - Questions should match the candidate's resume and target role.
+5. interview_questions:
+   - Give exactly 15 interview questions.
+   - Mix technical, project and behavioral questions.
+   - Make them relevant to the resume and target role.
 
 6. Make the analysis personalized.
-7. Do not give the same generic result for every resume.
-8. Do NOT use Markdown.
-9. Do NOT add explanations outside the JSON.
-"""
 
+7. Do NOT give the same generic result for every resume.
+
+8. Do NOT use Markdown.
+
+9. Do NOT add explanations outside the JSON.
+
+Return JSON only.
+"""
 
     try:
 
         print("\n==============================")
-        print("Sending resume to Ollama...")
+        print("Sending resume to Groq...")
+        print("Model:", GROQ_MODEL)
         print("Target Role:", role)
         print("==============================\n")
 
-        response = ollama.chat(
-            model="llama3.2:latest",
-            messages=[
-                {
-                    "role": "user",
-                    "content": prompt
-                }
-            ]
+        ai_answer = ask_groq(
+            prompt,
+            system_message=(
+                "You are an expert career assistant. "
+                "Return only valid JSON."
+            ),
+            json_mode=True
         )
-
-        ai_answer = response["message"]["content"].strip()
 
         print("\n========== RAW AI RESPONSE ==========")
         print(ai_answer)
         print("======================================\n")
 
-
         # -------------------------------------------------
-        # Convert AI JSON text into Python dictionary
+        # PARSE JSON
         # -------------------------------------------------
 
         try:
@@ -278,15 +362,14 @@ IMPORTANT RULES:
 
         except json.JSONDecodeError:
 
-            # Sometimes AI puts extra text around JSON.
-            # Try to extract the JSON portion.
-
             start = ai_answer.find("{")
             end = ai_answer.rfind("}")
 
             if start != -1 and end != -1:
 
-                json_text = ai_answer[start:end + 1]
+                json_text = ai_answer[
+                    start:end + 1
+                ]
 
                 result = json.loads(json_text)
 
@@ -296,51 +379,64 @@ IMPORTANT RULES:
                     "AI did not return valid JSON."
                 )
 
-
         # -------------------------------------------------
-        # Make sure score is a number
+        # SCORE
         # -------------------------------------------------
 
         try:
 
-            result["score"] = int(result.get("score", 0))
+            result["score"] = int(
+                result.get("score", 0)
+            )
 
         except (ValueError, TypeError):
 
             result["score"] = 0
-
-
-        # Keep score between 0 and 100
 
         result["score"] = max(
             0,
             min(100, result["score"])
         )
 
-
         # -------------------------------------------------
-        # Make sure all required fields exist
+        # REQUIRED FIELDS
         # -------------------------------------------------
 
-        result.setdefault("skills", [])
-        result.setdefault("missing_skills", [])
-        result.setdefault("roadmap", [])
-        result.setdefault("interview_questions", [])
+        if not isinstance(
+            result.get("skills"),
+            list
+        ):
+            result["skills"] = []
 
+        if not isinstance(
+            result.get("missing_skills"),
+            list
+        ):
+            result["missing_skills"] = []
+
+        if not isinstance(
+            result.get("roadmap"),
+            list
+        ):
+            result["roadmap"] = []
+
+        if not isinstance(
+            result.get("interview_questions"),
+            list
+        ):
+            result["interview_questions"] = []
 
         print("\n========== FINAL RESULT ==========")
         print(result)
         print("==================================\n")
 
-
         return result
-
 
     except Exception as e:
 
-        print("\n========== OLLAMA ERROR ==========")
+        print("\n========== GROQ ERROR ==========")
         print(str(e))
-        print("==================================\n")
+        print("================================\n")
 
         return {
             "score": 0,
@@ -364,49 +460,39 @@ def dashboard():
 
         return redirect(url_for("login"))
 
-
     result = None
-
 
     if request.method == "POST":
 
-        # -------------------------------------------------
-        # Get target role
-        # -------------------------------------------------
+        role = request.form.get(
+            "role",
+            ""
+        ).strip()
 
-        role = request.form.get("role", "").strip()
-
-
-        # -------------------------------------------------
-        # Get pasted resume
-        # -------------------------------------------------
-
-        resume = request.form.get("resume", "").strip()
-
-
-        # -------------------------------------------------
-        # Get uploaded file
-        # -------------------------------------------------
+        resume = request.form.get(
+            "resume",
+            ""
+        ).strip()
 
         uploaded_file = request.files.get("file")
-
 
         print("\n====================================")
         print("DASHBOARD REQUEST")
         print("ROLE:", role)
         print("====================================")
 
-
         # -------------------------------------------------
-        # Process uploaded file
+        # PROCESS UPLOADED FILE
         # -------------------------------------------------
 
         if uploaded_file and uploaded_file.filename:
 
             filename = uploaded_file.filename.lower()
 
-            print("UPLOADED FILE:", uploaded_file.filename)
-
+            print(
+                "UPLOADED FILE:",
+                uploaded_file.filename
+            )
 
             if filename.endswith(".pdf"):
 
@@ -414,13 +500,11 @@ def dashboard():
                     uploaded_file
                 )
 
-
             elif filename.endswith(".docx"):
 
                 resume = extract_docx_text(
                     uploaded_file
                 )
-
 
             elif filename.endswith(".txt"):
 
@@ -428,7 +512,6 @@ def dashboard():
                     "utf-8",
                     errors="ignore"
                 )
-
 
             else:
 
@@ -449,9 +532,8 @@ def dashboard():
                     result=result
                 )
 
-
         # -------------------------------------------------
-        # Validate resume
+        # VALIDATE RESUME
         # -------------------------------------------------
 
         if not resume:
@@ -467,9 +549,8 @@ def dashboard():
                 "error": True
             }
 
-
         # -------------------------------------------------
-        # Validate role
+        # VALIDATE ROLE
         # -------------------------------------------------
 
         elif not role:
@@ -485,9 +566,8 @@ def dashboard():
                 "error": True
             }
 
-
         # -------------------------------------------------
-        # Send resume to REAL AI
+        # ANALYZE RESUME
         # -------------------------------------------------
 
         else:
@@ -496,7 +576,6 @@ def dashboard():
                 resume,
                 role
             )
-
 
     return render_template(
         "dashboard.html",
@@ -515,7 +594,6 @@ def history():
     if "user" not in session:
 
         return redirect(url_for("login"))
-
 
     return render_template(
         "history.html",
@@ -537,28 +615,42 @@ def forgot_password():
             message="Password reset feature coming soon"
         )
 
-
     return render_template(
         "Forgot_password.html"
     )
 
+
 # =========================================================
-# AI INTERVIEW PRACTICE
+# AI INTERVIEW FEEDBACK
 # =========================================================
 
 @app.route("/interview", methods=["POST"])
 def interview():
 
     if "user" not in session:
-        return {"error": "Please login first."}, 401
 
-    data = request.get_json()
+        return {
+            "error": "Please login first."
+        }, 401
 
-    question = data.get("question", "")
-    answer = data.get("answer", "")
+    data = request.get_json() or {}
+
+    question = data.get(
+        "question",
+        ""
+    ).strip()
+
+    answer = data.get(
+        "answer",
+        ""
+    ).strip()
 
     if not question or not answer:
-        return {"error": "Question and answer are required."}, 400
+
+        return {
+            "error":
+                "Question and answer are required."
+        }, 400
 
     prompt = f"""
 You are an AI Interview Coach.
@@ -571,9 +663,9 @@ INTERVIEW QUESTION:
 CANDIDATE ANSWER:
 {answer}
 
-Give constructive feedback.
+Give constructive and encouraging feedback.
 
-Use this format:
+Use exactly this format:
 
 SCORE: X/10
 
@@ -588,22 +680,18 @@ WHAT TO IMPROVE:
 BETTER ANSWER:
 Give a short example of a stronger answer.
 
-Be encouraging and professional.
+Be professional and helpful.
 """
 
     try:
 
-        response = ollama.chat(
-            model="llama3.2:latest",
-            messages=[
-                {
-                    "role": "user",
-                    "content": prompt
-                }
-            ]
+        feedback = ask_groq(
+            prompt,
+            system_message=(
+                "You are a professional technical "
+                "interview coach."
+            )
         )
-
-        feedback = response["message"]["content"]
 
         return {
             "feedback": feedback
@@ -611,10 +699,14 @@ Be encouraging and professional.
 
     except Exception as e:
 
-        print("INTERVIEW AI ERROR:", e)
+        print(
+            "INTERVIEW AI ERROR:",
+            e
+        )
 
         return {
-            "error": "AI could not process the answer. Make sure Ollama is running."
+            "error":
+                "AI could not process the answer."
         }, 500
 
 
@@ -622,78 +714,41 @@ Be encouraging and professional.
 # NEXT INTERVIEW QUESTION
 # =========================================================
 
-@app.route("/next-interview-question", methods=["POST"])
+@app.route(
+    "/next-interview-question",
+    methods=["POST"]
+)
 def next_interview_question():
 
     if "user" not in session:
-        return {"error": "Please login first."}, 401
 
-    data = request.get_json()
+        return {
+            "error":
+                "Please login first."
+        }, 401
+
+    data = request.get_json() or {}
 
     previous_question = data.get(
         "previous_question",
         ""
-    )
+    ).strip()
 
     prompt = f"""
-You are an AI interviewer.
+You are an AI technical interviewer.
 
 Generate ONE new interview question.
 
 Previous question:
 {previous_question}
 
-Generate a different question.
+Generate a DIFFERENT question.
 
-The question should be useful for a candidate preparing for a technical job.
+The question should be useful for a fresher
+preparing for a technical job.
 
-Return ONLY the interview question.
-"""
+It can cover:
 
-    try:
-
-        response = ollama.chat(
-            model="llama3.2:latest",
-            messages=[
-                {
-                    "role": "user",
-                    "content": prompt
-                }
-            ]
-        )
-
-        question = response["message"]["content"].strip()
-
-        return {
-            "question": question
-        }
-
-    except Exception as e:
-
-        print("NEXT QUESTION ERROR:", e)
-
-        return {
-            "error": "Unable to generate the next question."
-        }, 500
-
-# =========================================================
-# START AI INTERVIEW
-# =========================================================
-
-@app.route("/start-interview", methods=["POST"])
-def start_interview():
-
-    if "user" not in session:
-        return {"error": "Please login first."}, 401
-
-    prompt = """
-You are an AI technical interviewer.
-
-Start a professional job interview.
-
-Generate ONE interview question for a candidate.
-
-The question can be about:
 - Python
 - SQL
 - Data Science
@@ -704,7 +759,73 @@ The question can be about:
 - Technical concepts
 - Behavioral questions
 
-Make the question suitable for a fresher preparing for a technical job.
+Return ONLY the question.
+"""
+
+    try:
+
+        question = ask_groq(
+            prompt,
+            system_message=(
+                "You are an experienced technical interviewer."
+            )
+        )
+
+        return {
+            "question": question
+        }
+
+    except Exception as e:
+
+        print(
+            "NEXT QUESTION ERROR:",
+            e
+        )
+
+        return {
+            "error":
+                "Unable to generate the next question."
+        }, 500
+
+
+# =========================================================
+# START AI INTERVIEW
+# =========================================================
+
+@app.route(
+    "/start-interview",
+    methods=["POST"]
+)
+def start_interview():
+
+    if "user" not in session:
+
+        return {
+            "error":
+                "Please login first."
+        }, 401
+
+    prompt = """
+You are an AI technical interviewer.
+
+Start a professional job interview.
+
+Generate ONE interview question for a fresher.
+
+The question can be about:
+
+- Python
+- SQL
+- Data Science
+- Machine Learning
+- Projects
+- Databases
+- Problem solving
+- Technical concepts
+- Behavioral questions
+
+Make the question suitable for a fresher
+preparing for a technical job.
 
 Do not provide the answer.
 
@@ -713,17 +834,12 @@ Return ONLY the interview question.
 
     try:
 
-        response = ollama.chat(
-            model="llama3.2:latest",
-            messages=[
-                {
-                    "role": "user",
-                    "content": prompt
-                }
-            ]
+        question = ask_groq(
+            prompt,
+            system_message=(
+                "You are a professional technical interviewer."
+            )
         )
-
-        question = response["message"]["content"].strip()
 
         return {
             "question": question
@@ -731,15 +847,23 @@ Return ONLY the interview question.
 
     except Exception as e:
 
-        print("START INTERVIEW ERROR:", e)
+        print(
+            "START INTERVIEW ERROR:",
+            e
+        )
 
         return {
-            "error": "Could not generate interview question. Make sure Ollama is running."
+            "error":
+                "Could not generate interview question."
         }, 500
+
+
 # =========================================================
 # RUN FLASK
 # =========================================================
 
 if __name__ == "__main__":
 
-    app.run(debug=True)
+    app.run(
+        debug=True
+    )
